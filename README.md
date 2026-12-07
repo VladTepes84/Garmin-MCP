@@ -73,19 +73,19 @@ No GPS coordinates, direct profile identifiers, activity titles, notes, health-d
 
 ## Example chats
 
-These English chat mockups use **synthetic data**. They illustrate the kinds of answers you can get, not screenshots of a live account or proof that every Garmin metric is available. The [compatibility notes](#verified-compatibility) describe what was actually tested.
+Recreated English ChatGPT conversations in light mode, using **synthetic data**. They show how ChatGPT can present Garmin MCP results. None of the images is a capture of a live account. See [verified compatibility](#verified-compatibility) for live testing details.
 
-### Morning recovery
+| Morning recovery | Seven-day HRV trend |
+| --- | --- |
+| [![Example ChatGPT recovery report with sleep stages and overnight HRV](docs/screenshots/recovery.svg)](docs/screenshots/recovery.svg) | [![Example ChatGPT chart of seven nights of HRV](docs/screenshots/hrv.svg)](docs/screenshots/hrv.svg) |
 
-![Simulated Garmin chat showing sleep, overnight HRV and resting heart rate](docs/screenshots/recovery.svg)
-
-### Pool swim: active pace versus rests
-
-![Simulated Garmin chat showing pool lengths, active pace and recorded rests as separate values](docs/screenshots/pool.svg)
+| Recent workouts | Pool swim: active pace versus rests |
+| --- | --- |
+| [![Example ChatGPT table of Garmin workouts](docs/screenshots/activities.svg)](docs/screenshots/activities.svg) | [![Example ChatGPT swim report with individual lengths and separate rests](docs/screenshots/pool.svg)](docs/screenshots/pool.svg) |
 
 ### Remote connection
 
-![Simulated ChatGPT tool discovery through a self-hosted Cloudflare Worker](docs/screenshots/cloud.svg)
+[![Example ChatGPT check of a remote Cloudflare Worker and a Garmin dataset](docs/screenshots/cloud.svg)](docs/screenshots/cloud.svg)
 
 ## Verified compatibility
 
