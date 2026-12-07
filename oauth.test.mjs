@@ -51,7 +51,7 @@ test("OAuth discovery, pairing, token exchange and Bearer compatibility", async 
   const auth=await tok.json();assert.ok(auth.access_token);
   const listed=await post("/mcp",{jsonrpc:"2.0",id:1,method:"tools/list"},{authorization:"Bearer "+auth.access_token});
   assert.equal(listed.status,200);
-  assert.deepEqual((await listed.json()).result.tools.map(x=>x.name),["garmin_recovery","garmin_activities"]);
+  assert.deepEqual((await listed.json()).result.tools.map(x=>x.name),["garmin_recovery","garmin_activities","garmin_capabilities","garmin_personal_data","garmin_swim_details"]);
   assert.notEqual((await exchange()).status,200);
   const old=await post("/mcp",{jsonrpc:"2.0",id:1,method:"tools/list"},{authorization:"Bearer "+bearer});
   assert.equal(old.status,200);

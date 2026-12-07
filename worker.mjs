@@ -1,3 +1,5 @@
+import {newTools,isNewTool,extendedRead} from "./personal.mjs";
+import {FIT_LIMIT} from "./fit.mjs";
 const GARMIN = "https://personal.connectapi.garmin.com";
 const EXCHANGE = "/personalapitoken-service/personal-api/personal-api-key/token";
 const PROTOCOLS = ["2025-03-26","2025-06-18","2025-11-25","2026-07-28"];
@@ -28,7 +30,7 @@ const time = /^\d{4}-\d{2}-\d{2}(?:[ T]\d{2}:\d{2}:\d{2})?$/;
 const schema = {type:"object",properties:{startDate:{type:"string",format:"date"},endDate:{type:"string",format:"date"}},
   required:["startDate","endDate"],additionalProperties:false};
 const tools = Object.entries(HELP).map(([k,desc])=>({name:"garmin_"+k,description:desc,inputSchema:k==="recovery"?{...schema,properties:{...schema.properties,metric:{type:"string",enum:["sleep","hrv","daily"]}}}:schema,
-  annotations:{readOnlyHint:true,destructiveHint:false,openWorldHint:true}}));
+  annotations:{readOnlyHint:true,destructiveHint:false,openWorldHint:true}})).concat(newTools);
 const control = {"cache-control":"no-store","x-content-type-options":"nosniff","referrer-policy":"no-referrer"};
 const enc = new TextEncoder();
 const json = (body,status=200,headers={}) => new Response(JSON.stringify(body),{status,headers:{
@@ -91,7 +93,7 @@ export function createWorker(upstream=(req)=>fetch(req)){
   let session=null;
   async function send(path,auth,params={},method="GET"){
     const url=new URL(GARMIN+path);
-    for(const [k,v] of Object.entries(params)) url.searchParams.set(k,v);
+    for(const [k,v] of Object.entries(params)) for(const item of Array.isArray(v)?v:[v]) url.searchParams.append(k,String(item));
     const phase=method==="POST"?"token":"data";
     let res;
     try {
@@ -106,6 +108,20 @@ export function createWorker(upstream=(req)=>fetch(req)){
       throw new Error("garmin_http_"+res.status);
     }
     try { return await boundedBody(res.body,2097152); } catch { throw new Error(phase+"_body_failed"); }
+  }
+  async function readBinary(path,auth){
+    let res;
+    try{res=await upstream(new Request(GARMIN+path,{headers:{authorization:auth,accept:"*/*"},redirect:"manual",signal:AbortSignal.timeout(12000)}));}
+    catch {throw Error("fit_download_failed");}
+    if(!res.ok){if(res.status===401)session=null;throw Error("garmin_http_"+res.status);}
+    if(!res.body||Number(res.headers.get("content-length"))>FIT_LIMIT)throw Error("fit_size_limit");
+    const r=res.body.getReader(), chunks=[];
+    let size=0;
+    try{for(;;){const {value,done}=await r.read();if(done)break;
+      size+=value.byteLength;if(size>FIT_LIMIT){await r.cancel();throw Error("fit_size_limit");}
+      chunks.push(value);
+    }}finally{r.releaseLock();}
+    const out=new Uint8Array(size);let offset=0;for(const c of chunks){out.set(c,offset);offset+=c.byteLength;}return out;
   }
   async function access(key){
     if(session?.key===key && Date.now()<session.until) return session.token;
@@ -141,12 +157,20 @@ export function createWorker(upstream=(req)=>fetch(req)){
     if(!Object.hasOwn(msg,"id")) return empty(202);
     const {id,method,params}=msg;
     switch(method){
-      case "initialize": return rpc(id,{protocolVersion:PROTOCOLS.includes(params?.protocolVersion)?params.protocolVersion:"2025-11-25",serverInfo:{name:"garmin-connect-mcp",version:"0.2.0"},capabilities:{tools:{}}});
+      case "initialize": return rpc(id,{protocolVersion:PROTOCOLS.includes(params?.protocolVersion)?params.protocolVersion:"2025-11-25",serverInfo:{name:"garmin-connect-mcp",version:"0.3.0"},capabilities:{tools:{}}});
       case "server/discover": return rpc(id,{supportedVersions:["2026-07-28"],capabilities:{tools:{}}});
       case "ping": return rpc(id,{});
       case "tools/list": return rpc(id,{tools});
       case "tools/call": {
         if(!tools.some(x=>x.name===params?.name)) return err(id,-32602,"Unknown tool");
+        if(isNewTool(params.name)){
+          if(params.name!=="garmin_capabilities"&&!formatSecret(env.GARMIN_API_KEY))return rpc(id,content({error:"Garmin has not been configured."},true));
+          try{return rpc(id,content(await extendedRead(params.name,params.arguments??{},access,send,readBinary,env.GARMIN_API_KEY)));}
+          catch(e){
+            const code=e?.message;
+            return rpc(id,content({error:/^(?:garmin_http_\d{3}|fit_[a-z_]+|invalid_[a-z_]+|missing_parameter|section_(?:unavailable|is_not_array)|(?:token|data)_[a-z_]+)$/.test(code??"")?code:"garmin_response_unavailable"},true));
+          }
+        }
         let s,e,metric;try{const d=dates(params.arguments);s=d.startDate;e=d.endDate;metric=d.metric;if(metric!==undefined && (params.name!=="garmin_recovery" || !["sleep","hrv","daily"].includes(metric)))throw new Error("invalid_metric");}catch{return rpc(id,content({error:"Use an inclusive range of 1–28 days in YYYY-MM-DD."},true));}
         if(!formatSecret(env.GARMIN_API_KEY)) return rpc(id,content({error:"Garmin has not been configured."},true));
         const kinds=params.name==="garmin_recovery"?(metric?[metric]:["sleep","hrv","daily"]):["activities"];

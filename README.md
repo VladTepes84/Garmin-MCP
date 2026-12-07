@@ -1,4 +1,4 @@
-# Garmin Connect MCP
+# Garmin Connect MCP 0.3.0
 
 Read your Garmin Connect data from an AI chat that supports remote MCP. Bring your own account, your own credentials and your own Worker. No dashboard, no always-on computer. The default setup needs no database; optional OAuth uses Workers KV only for login state.
 
@@ -13,10 +13,12 @@ Read your Garmin Connect data from an AI chat that supports remote MCP. Bring yo
 Install Node.js 22 or newer and run this command in the downloaded project:
 
 ```sh
+npm ci
 npm test
+npm run test:oauth
 ```
 
-The core tests use synthetic data, need no npm dependencies, and never contact Garmin. To also check the optional OAuth flow with an in-memory KV substitute, run `npm ci` and `npm run test:oauth`. These checks do not prove a live Garmin connection or support for any specific AI account.
+The core tests use synthetic responses and FIT fixtures and never contact Garmin. The OAuth tests use an in-memory KV substitute.
 
 ## 2. Deploy your own private-data endpoint
 
@@ -53,14 +55,17 @@ If your ChatGPT account supports custom remote MCP apps, follow the [OAuth setup
 | --- | --- |
 | `garmin_recovery` | Nightly HRV, weekly average and personal baseline fields; sleep duration, score and stages; resting heart rate. Each field is returned only if Garmin supplies it. |
 | `garmin_activities` | Up to 20 recent activities in the requested date range. Returned fields can include duration, distance, speed or pace, elevation, heart rate, power, swim metrics and aerobic/anaerobic Training Effect when recorded. |
+| `garmin_capabilities` | Catalog of all 28 documented read-only Personal API endpoints, plus supported parameters and limits. |
+| `garmin_personal_data` | One selected dataset at a time: activities, sleep, HRV, heart rate, Body Battery, stress, VO₂max, SpO₂, nutrition, hydration, weight and more. Date and paging limits vary. |
+| `garmin_swim_details` | Pool lengths, active pace, recorded rests and timer events in separate views. |
 
-Each request covers an inclusive date range of **1–28 days**. Activity-heavy periods may need shorter windows because results are capped at **20 activities per request**. Historical comparisons require multiple queries and client-side aggregation; there is no automatic history import.
+The two original tools still cover **1–28 days** per call, with at most **20 activities** through `garmin_activities`. Use `garmin_personal_data` with `activity_search` to page through larger results. See [the full API catalog and swim examples](docs/PERSONAL-API.md).
 
-No GPS coordinates, direct profile identifiers, activity titles, notes, health-data database or training-plan writes. FIT files, strength sets/reps/weights, and matching proprietary readiness or load scores are not implemented. Missing data can reflect Garmin coverage or an API error; it is not zero. Not a medical assessment.
+No GPS coordinates, direct profile identifiers, activity titles, notes, health-data database or training-plan writes. The FIT reader extracts recorded swim lengths and session, lap, record, event and strength data where present. Recorded idle intervals are shown separately; missing pauses are not inferred. It does not expose raw FIT files. Matching proprietary readiness scores are not implemented. Missing data can reflect Garmin coverage or an API error; it is not zero. Not a medical assessment.
 
 ## Verified compatibility
 
-- **ChatGPT:** the private reference deployment returned real Garmin recovery data through the native ChatGPT MCP connection. The portable OAuth setup uses synthetic data in the integration test. Availability depends on your ChatGPT account.
+- **ChatGPT:** a reference deployment was verified in ChatGPT with live Garmin data; discovery listed 28 endpoints. The FIT parser was also tested with a real pool activity. Not every endpoint has been verified with live records. The public OAuth integration tests use synthetic data. Availability depends on your ChatGPT account.
 - **Other MCP clients:** the default endpoint supports Streamable HTTP and Bearer authentication. The [client guide](docs/CLIENTS.md) explains how to try it; Claude and Gemini are not certified end to end.
 
 ## Troubleshooting
@@ -70,7 +75,7 @@ No GPS coordinates, direct profile identifiers, activity titles, notes, health-d
 | The client lists no tools | Confirm the HTTPS endpoint ends in `/mcp`, your client supports Streamable HTTP, and authentication has completed. |
 | HTTP 401 | For Bearer mode, check the separate MCP token. For OAuth mode, disconnect and reconnect if the session has expired. |
 | Tools are listed but data is missing | Check the Garmin key, select a known date with synced data and try a single source. Some metrics depend on device and activity type. |
-| Fewer than expected activities | Use a smaller date window. The activity tool does not automatically paginate older records. |
+| Fewer than expected activities | Use a smaller date window. Use the paginated activity search for longer histories. |
 
 The AI client receives the metrics you request. Review its privacy and data retention settings; the server does not retain health records. This project provides data, not a medical assessment or training prescription.
 
