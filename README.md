@@ -63,6 +63,22 @@ The two original tools still cover **1–28 days** per call, with at most **20 a
 
 No GPS coordinates, direct profile identifiers, activity titles, notes, health-data database or training-plan writes. The FIT reader extracts recorded swim lengths and session, lap, record, event and strength data where present. Recorded idle intervals are shown separately; missing pauses are not inferred. It does not expose raw FIT files. Matching proprietary readiness scores are not implemented. Missing data can reflect Garmin coverage or an API error; it is not zero. Not a medical assessment.
 
+## Example chats
+
+These English chat mockups use **synthetic data**. They illustrate the kinds of answers you can get, not screenshots of a live account or proof that every Garmin metric is available. The [compatibility notes](#verified-compatibility) describe what was actually tested.
+
+### Morning recovery
+
+![Simulated Garmin chat showing sleep, overnight HRV and resting heart rate](docs/screenshots/recovery.svg)
+
+### Pool swim: active pace versus rests
+
+![Simulated Garmin chat showing pool lengths, active pace and recorded rests as separate values](docs/screenshots/pool.svg)
+
+### Remote connection
+
+![Simulated ChatGPT tool discovery through a self-hosted Cloudflare Worker](docs/screenshots/cloud.svg)
+
 ## Verified compatibility
 
 - **ChatGPT:** a reference deployment was verified in ChatGPT with live Garmin data; discovery listed 28 endpoints. The FIT parser was also tested with a real pool activity. Not every endpoint has been verified with live records. The public OAuth integration tests use synthetic data. Availability depends on your ChatGPT account.
