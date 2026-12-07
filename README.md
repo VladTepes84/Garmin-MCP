@@ -6,48 +6,56 @@ Read your Garmin Connect data from an AI chat that supports remote MCP. Bring yo
 
 ![Architecture: AI client to private Worker to Garmin Connect](docs/architecture.svg)
 
-[Guida in italiano](docs/IT.md) · [Client setup](docs/CLIENTS.md) · [Security](SECURITY.md)
+[Server setup](#1-deploy-your-server-to-cloudflare-workers) · [ChatGPT setup](docs/OAUTH.md) · [Example chats](#example-chats) · [Security](SECURITY.md)
 
-## 1. Try it without credentials
+## 1. Deploy your server to Cloudflare Workers
 
-Install Node.js 22 or newer and run this command in the downloaded project:
+**You need:** a Garmin Connect account with Personal API access, a Cloudflare account, and Node.js 22+ on the computer you use for setup. The server runs in Cloudflare after deployment; that computer can be turned off. There is no shared Garmin server. The project can run within [Workers Free quotas](https://developers.cloudflare.com/workers/platform/pricing/); Garmin access and the AI client have their own eligibility and terms.
+
+### Download and configure
+
+Clone the repository, or use **Code → Download ZIP** on GitHub and open a terminal in the extracted folder:
 
 ```sh
+git clone https://github.com/VladTepes84/Garmin-MCP.git
+cd Garmin-MCP
 npm ci
-npm test
-npm run test:oauth
 ```
 
-The core tests use synthetic responses and FIT fixtures and never contact Garmin. The OAuth tests use an in-memory KV substitute.
+Open `wrangler.toml` and change only `name` to a name that isn't already used in your Cloudflare account, for example `garmin-mcp-my-setup`. Deploy:
 
-## 2. Deploy your own private-data endpoint
+```sh
+npx wrangler@4.170.0 login
+npx wrangler@4.170.0 deploy
+```
 
-1. Open [Garmin Connect’s Personal API Key settings](https://connect.garmin.com/app/settings/personalApiToken). Review the [Personal API terms and instructions](https://developer.garmin.com/gc-developer-program/personal/personal-api/) and create a revocable key for your own data. Keep it in a password manager.
-2. In your own [Cloudflare Workers Free](https://developers.cloudflare.com/workers/platform/pricing/) account, use a unique Worker name in `wrangler.toml`, log in with Wrangler and run:
+Approve Cloudflare's login prompt in your browser. Wrangler prints a URL such as `https://your-worker.your-subdomain.workers.dev`. Save it and append `/mcp` to get your MCP URL. Use that URL, not a localhost URL or the Cloudflare dashboard address.
 
-   ```sh
-   npx wrangler@4.170.0 login
-   npx wrangler@4.170.0 deploy
-   ```
+### Add two secrets
 
-   The project does not need paid infrastructure or an AI API key. Check your Workers plan and the current Free quotas; your chat or AI client may have separate fees.
-3. In **Cloudflare → your Worker → Settings → Variables and Secrets**, add these as **Secret**, in **Production**:
+1. Read the [Garmin Personal API instructions](https://developer.garmin.com/gc-developer-program/personal/personal-api/) and create a key in [Garmin Connect](https://connect.garmin.com/app/settings/personalApiToken).
+2. Generate a separate MCP token: use your password manager, or run `node -e "console.log(require('node:crypto').randomBytes(32).toString('base64url'))"` in a private terminal. Use a fresh value, not your Garmin key.
+3. In **Cloudflare → Workers & Pages → your Worker → Settings → Variables and Secrets**, add the entries below as **Secret** values and save/deploy the change. See [Cloudflare's secret setup](https://developers.cloudflare.com/workers/configuration/secrets/) if the dashboard labels differ.
 
-   | Secret | What goes there |
-   | --- | --- |
-   | `GARMIN_API_KEY` | Your personal Garmin key. This stays on your Worker. |
-   | `MCP_ACCESS_TOKEN` | A separate random token: 32 random bytes, base64url without padding (43 characters). Save it in your password manager. |
+| Secret name | Value |
+| --- | --- |
+| `GARMIN_API_KEY` | The key you created in Garmin Connect. Only the Worker needs it. |
+| `MCP_ACCESS_TOKEN` | The separate random token you generated. Bearer clients use this value. |
 
-   Do not paste either value into chat, Git, screenshots or shell commands. Until you configure the token, every MCP request is denied. Until you also configure Garmin, no data is fetched.
-4. Copy the HTTPS address Wrangler assigned and append **`/mcp`**. Add the URL and the **MCP access token**, never the Garmin key, to a client that accepts a Bearer header. See [client setup](docs/CLIENTS.md).
+Store the values privately. Do not put them in `wrangler.toml`, GitHub, screenshots, command arguments, or chat messages. The server denies anonymous MCP requests.
 
-To smoke-test your deployment on macOS/Linux, run `npm run smoke -- https://your-worker.example/mcp`. The script first verifies that an unauthenticated request is blocked and, if you enter your token at the hidden prompt, checks tool discovery. It does not read health data.
+## 2. Connect an AI client
 
-## 3. Connect to ChatGPT with OAuth (optional)
+- **ChatGPT:** follow the [step-by-step OAuth setup](docs/OAUTH.md). Your ChatGPT account or workspace must be allowed to create custom MCP plugins.
+- **Claude Code, Gemini CLI, Codex or another Streamable HTTP client:** follow the [client setup guide](docs/CLIENTS.md) and use your MCP URL and separate bearer token. Client support varies.
 
-If your ChatGPT account supports custom remote MCP apps, follow the [OAuth setup guide](docs/OAUTH.md). Other MCP clients can keep using the basic Bearer setup.
+## 3. Verify that it works
 
-![Example connection and tool output, using synthetic data](docs/example.svg)
+On macOS or Linux, run `npm run smoke -- https://your-worker.your-subdomain.workers.dev/mcp` with your own URL. The first check should report that anonymous access was denied. Enter the **MCP access token** at the hidden prompt to verify that all five tools are discoverable; this does not read health data. Opening the endpoint in a browser is not a connection test.
+
+Then open a fresh chat with the connected plugin and ask: **“@Garmin, list the available datasets, then read my sleep for [a date you know is synced].”** The catalog check should list 28 documented reads. A successful sleep lookup verifies the separate connection to Garmin. Missing values can be normal; do not treat them as zero.
+
+To test the source without credentials, run `npm ci`, `npm test` and `npm run test:oauth`. These use synthetic data.
 
 ## What it can read
 
