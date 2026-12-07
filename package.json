@@ -1,0 +1,17 @@
+{
+  "name": "garmin-connect-mcp",
+  "version": "0.2.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "test": "node --test worker.test.mjs",
+    "smoke": "node scripts/smoke.mjs",
+    "test:oauth": "node --import ./scripts/test-workers-shim.mjs --test oauth.test.mjs"
+  },
+  "dependencies": {
+    "@cloudflare/workers-oauth-provider": "1.4.0"
+  }
+}

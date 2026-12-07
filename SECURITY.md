@@ -1,0 +1,7 @@
+# Security and privacy
+
+Single-user only. Do not share a Worker, Garmin key or MCP bearer token between users. The Worker forwards only a fixed set of destinations at Garmin; data calls are GET-only, except the request to exchange the Garmin key for an access token.
+
+Do not deploy with real credentials if Garmin's current terms or your own privacy requirements disallow the chosen hosting or client. The default setup has no permanent storage; optional OAuth stores authorization state in Workers KV but does not store Garmin metrics. In both modes, the Worker caches the Garmin access token briefly in memory. The client may retain the returned metrics under its own settings. The Worker rejects unauthenticated requests and filters out direct profile identifiers, coordinates and free-text activity names and notes. Logs and preview URLs are disabled by default.
+
+To revoke Bearer access, rotate or delete the Worker’s MCP token. For OAuth, also invalidate the grant and associated tokens, or replace its KV namespace (see the [OAuth guide](docs/OAUTH.md)). Revoke the Garmin key through Garmin Connect if it may have been exposed; removing the Worker disables that endpoint. Treat disclosure as exposure even if you have no evidence of use. For a security report, use a repository's private vulnerability reporting feature if available, without including real keys or personal data in the report.
