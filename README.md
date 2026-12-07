@@ -10,23 +10,44 @@ Read your Garmin Connect data from an AI chat that supports remote MCP. Bring yo
 
 ## 1. Deploy your server to Cloudflare Workers
 
-**You need:** a Garmin Connect account with Personal API access, a Cloudflare account, and Node.js 22+ on the computer you use for setup. The server runs in Cloudflare after deployment; that computer can be turned off. There is no shared Garmin server. The project can run within [Workers Free quotas](https://developers.cloudflare.com/workers/platform/pricing/); Garmin access and the AI client have their own eligibility and terms.
+**You need:** a Garmin Connect account with Personal API access, a Cloudflare account, and Node.js 22+ on your Mac or Windows PC for the one-time setup. After deployment, the server runs on Cloudflare. You can close the terminal and turn off the setup computer. Open ChatGPT in a supported browser to use the connected plugin; your Garmin device syncs to Garmin Connect as usual. There is no shared Garmin server. The project can run within [Workers Free quotas](https://developers.cloudflare.com/workers/platform/pricing/); Garmin access and the AI client have their own eligibility and terms.
 
-### Download and configure
+### Download and open the project
 
-Clone the repository, or use **Code → Download ZIP** on GitHub and open a terminal in the extracted folder:
+On GitHub, choose **Code → Download ZIP**, then extract it. Open a shell in the **extracted folder that contains `package.json` and `wrangler.toml`**. If you already have Git, you can clone the repository instead. You do not need Git if you use the ZIP.
+
+**macOS:** Open Terminal, type `cd ` (with a trailing space), drag the extracted folder onto Terminal, then press Enter. Run:
 
 ```sh
-git clone https://github.com/VladTepes84/Garmin-MCP.git
-cd Garmin-MCP
+node --version
 npm ci
 ```
 
-Open `wrangler.toml` and change only `name` to a name that isn't already used in your Cloudflare account, for example `garmin-mcp-my-setup`. Deploy:
+**Windows:** Open the extracted folder in File Explorer, type `powershell` in the address bar and press Enter. Run:
+
+```powershell
+node --version
+npm.cmd ci
+```
+
+Use [Node.js](https://nodejs.org/en/download) 22 or newer. If `node` is not recognized or is older than 22, install/update Node.js, then reopen your shell. In PowerShell, using `npm.cmd` and `npx.cmd` selects the Windows command wrappers; you don't need to change your execution policy.
+
+### Deploy to Cloudflare
+
+Open `wrangler.toml` in a text editor. Change only `name` to an unused Worker name in your account, for example `garmin-mcp-my-setup`. Save the file.
+
+**macOS Terminal**
 
 ```sh
 npx wrangler@4.170.0 login
 npx wrangler@4.170.0 deploy
+```
+
+**Windows PowerShell**
+
+```powershell
+npx.cmd wrangler@4.170.0 login
+npx.cmd wrangler@4.170.0 deploy
 ```
 
 Approve Cloudflare's login prompt in your browser. Wrangler prints a URL such as `https://your-worker.your-subdomain.workers.dev`. Save it and append `/mcp` to get your MCP URL. Use that URL, not a localhost URL or the Cloudflare dashboard address.
@@ -51,11 +72,11 @@ Store the values privately. Do not put them in `wrangler.toml`, GitHub, screensh
 
 ## 3. Verify that it works
 
-On macOS or Linux, run `npm run smoke -- https://your-worker.your-subdomain.workers.dev/mcp` with your own URL. The first check should report that anonymous access was denied. Enter the **MCP access token** at the hidden prompt to verify that all five tools are discoverable; this does not read health data. Opening the endpoint in a browser is not a connection test.
+**Optional terminal check (macOS/Linux only):** run `npm run smoke -- https://your-worker.your-subdomain.workers.dev/mcp` with your own URL. The first check should report that anonymous access was denied. Enter the **MCP access token** at the hidden prompt to verify that all five tools are discoverable; this does not read health data. The terminal checker uses Bash. On Windows, skip it and do the chat check below; Bash or WSL is not required for setup or use. Opening the endpoint in a browser is not a connection test.
 
 Then open a fresh chat with the connected plugin and ask: **“@Garmin, list the available datasets, then read my sleep for [a date you know is synced].”** The catalog check should list 28 documented reads. A successful sleep lookup verifies the separate connection to Garmin. Missing values can be normal; do not treat them as zero.
 
-To test the source without credentials, run `npm ci`, `npm test` and `npm run test:oauth`. These use synthetic data.
+Optional source tests use synthetic data and work with Node.js on either platform: `npm test` and `npm run test:oauth` on macOS, or `npm.cmd test` and `npm.cmd run test:oauth` in Windows PowerShell.
 
 ## What it can read
 

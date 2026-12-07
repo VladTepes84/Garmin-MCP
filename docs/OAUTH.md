@@ -4,14 +4,23 @@ This guide adds OAuth to the same Worker you deployed in the [server setup](../R
 
 ## 1. Turn on OAuth in your Worker
 
-From the repository folder, where you already ran `npm ci` and logged in to Wrangler:
+From the extracted repository folder, where you already installed the dependencies and logged in to Wrangler, use your shell:
+
+**macOS Terminal**
 
 ```sh
 npx wrangler@4.170.0 kv namespace create OAUTH_KV
 cp wrangler.oauth.example.toml wrangler.oauth.toml
 ```
 
-If you are not on macOS/Linux, duplicate the file using your file manager. Copy the namespace ID printed by Wrangler. In your new `wrangler.oauth.toml`:
+**Windows PowerShell**
+
+```powershell
+npx.cmd wrangler@4.170.0 kv namespace create OAUTH_KV
+Copy-Item wrangler.oauth.example.toml wrangler.oauth.toml
+```
+
+Copy the namespace ID printed by Wrangler. In your new `wrangler.oauth.toml`:
 
 | Field | What to set |
 | --- | --- |
@@ -21,8 +30,16 @@ If you are not on macOS/Linux, duplicate the file using your file manager. Copy 
 
 Leave the entry point and the public-fetch flag in the example unchanged. The local configuration file is ignored by Git. Deploy to the same Worker so the two existing secrets stay in place:
 
+**macOS Terminal**
+
 ```sh
 npx wrangler@4.170.0 deploy --config wrangler.oauth.toml
+```
+
+**Windows PowerShell**
+
+```powershell
+npx.cmd wrangler@4.170.0 deploy --config wrangler.oauth.toml
 ```
 
 In the Cloudflare dashboard, add a third **Secret** named `OAUTH_PAIRING_CODE`. Generate a fresh random value the same way you generated the MCP token; both must be different, and neither is your Garmin key. For future deployments that should preserve OAuth, use the same `--config wrangler.oauth.toml` command.
