@@ -51,8 +51,10 @@ If your ChatGPT account supports custom remote MCP apps, follow the [OAuth setup
 
 | Tool | Returns |
 | --- | --- |
-| `garmin_recovery` | Available HRV, sleep and resting-heart-rate summaries for an inclusive range of up to 28 days. |
-| `garmin_activities` | Up to 20 recent activities in the range, with selected recorded metrics such as distance, heart rate and power. |
+| `garmin_recovery` | Nightly HRV, weekly average and personal baseline fields; sleep duration, score and stages; resting heart rate. Each field is returned only if Garmin supplies it. |
+| `garmin_activities` | Up to 20 recent activities in the requested date range. Returned fields can include duration, distance, speed or pace, elevation, heart rate, power, swim metrics and aerobic/anaerobic Training Effect when recorded. |
+
+Each request covers an inclusive date range of **1–28 days**. Activity-heavy periods may need shorter windows because results are capped at **20 activities per request**. Historical comparisons require multiple queries and client-side aggregation; there is no automatic history import.
 
 No GPS coordinates, direct profile identifiers, activity titles, notes, health-data database or training-plan writes. FIT files, strength sets/reps/weights, and matching proprietary readiness or load scores are not implemented. Missing data can reflect Garmin coverage or an API error; it is not zero. Not a medical assessment.
 
@@ -60,6 +62,17 @@ No GPS coordinates, direct profile identifiers, activity titles, notes, health-d
 
 - **ChatGPT:** the private reference deployment returned real Garmin recovery data through the native ChatGPT MCP connection. The portable OAuth setup uses synthetic data in the integration test. Availability depends on your ChatGPT account.
 - **Other MCP clients:** the default endpoint supports Streamable HTTP and Bearer authentication. The [client guide](docs/CLIENTS.md) explains how to try it; Claude and Gemini are not certified end to end.
+
+## Troubleshooting
+
+| Symptom | Check |
+| --- | --- |
+| The client lists no tools | Confirm the HTTPS endpoint ends in `/mcp`, your client supports Streamable HTTP, and authentication has completed. |
+| HTTP 401 | For Bearer mode, check the separate MCP token. For OAuth mode, disconnect and reconnect if the session has expired. |
+| Tools are listed but data is missing | Check the Garmin key, select a known date with synced data and try a single source. Some metrics depend on device and activity type. |
+| Fewer than expected activities | Use a smaller date window. The activity tool does not automatically paginate older records. |
+
+The AI client receives the metrics you request. Review its privacy and data retention settings; the server does not retain health records. This project provides data, not a medical assessment or training prescription.
 
 ## Status and scope
 
