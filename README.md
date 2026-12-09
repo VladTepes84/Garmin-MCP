@@ -1,5 +1,12 @@
 # Garmin Connect MCP 0.3.0
 
+![License: MIT](https://img.shields.io/badge/License-MIT-1473B9?style=for-the-badge)
+![MCP: Server](https://img.shields.io/badge/MCP-Server-7157D9?style=for-the-badge)
+![Garmin Connect: Read only](https://img.shields.io/badge/Garmin%20Connect-Read%20only-007CC3?style=for-the-badge)
+![Cloudflare: Workers](https://img.shields.io/badge/Cloudflare-Workers-F38020?style=for-the-badge)
+![Deployment: Self hosted](https://img.shields.io/badge/Deployment-Self%20hosted-2D9B57?style=for-the-badge)
+![GitHub stars](https://img.shields.io/github/stars/VladTepes84/Garmin-MCP?style=for-the-badge)
+
 Read your Garmin Connect data from an AI chat that supports remote MCP. Bring your own account, your own credentials and your own Worker. No dashboard, no always-on computer. The default setup needs no database; optional OAuth uses Workers KV only for login state.
 
 **Example:** “Read yesterday’s sleep and HRV and summarize my recent swims. Say which metrics are missing.”
