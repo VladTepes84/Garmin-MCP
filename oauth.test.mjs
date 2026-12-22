@@ -52,6 +52,34 @@ test("OAuth discovery, pairing, token exchange and Bearer compatibility", async 
   const listed=await post("/mcp",{jsonrpc:"2.0",id:1,method:"tools/list"},{authorization:"Bearer "+auth.access_token});
   assert.equal(listed.status,200);
   assert.deepEqual((await listed.json()).result.tools.map(x=>x.name),["garmin_recovery","garmin_activities","garmin_capabilities","garmin_personal_data","garmin_swim_details"]);
+  // Advance time without touching any real credentials or external service.
+  assert.ok(auth.refresh_token);
+  const grantKey=[...store.keys()].find(k=>k.startsWith("grant:"));
+  assert.ok(grantKey);
+  const originalExpiry=JSON.parse(store.get(grantKey)).expiresAt;
+  const now=Date.now;
+  assert.ok(originalExpiry-Math.floor(now()/1000)>=15551995);
+  try {
+    let current=auth;
+    for (const days of [100,200]) {
+      Date.now=()=>now()+days*86400000;
+      const refreshed=await fetch("/oauth/token",{method:"POST",headers:{"content-type":"application/x-www-form-urlencoded"},
+        body:new URLSearchParams({grant_type:"refresh_token",refresh_token:current.refresh_token,client_id:c.client_id,resource:root+"/mcp"})});
+      assert.equal(refreshed.status,200);
+      const next=await refreshed.json();
+      assert.ok(next.access_token && next.refresh_token);
+      assert.notEqual(next.refresh_token,current.refresh_token);
+      assert.ok(JSON.parse(store.get(grantKey)).expiresAt>=originalExpiry+days*86400-5);
+      const authorized=await post("/mcp",{jsonrpc:"2.0",id:1,method:"tools/list"},{authorization:"Bearer "+next.access_token});
+      assert.equal(authorized.status,200);
+      if(days===200) {
+        const registration=JSON.parse(store.get(`client:${c.client_id}`));
+        assert.ok(registration.registrationExpiresAt>=Math.floor(Date.now()/1000)+31535995);
+      }
+      current=next;
+    }
+  } finally {Date.now=now;}
+
   assert.notEqual((await exchange()).status,200);
   const old=await post("/mcp",{jsonrpc:"2.0",id:1,method:"tools/list"},{authorization:"Bearer "+bearer});
   assert.equal(old.status,200);
