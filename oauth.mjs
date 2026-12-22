@@ -129,7 +129,10 @@ export function makeGarminOAuth({root,resource=root+"/mcp",coreWorker=core}={}) 
         return {code:"invalid_redirect_uri",description:"Only the verified ChatGPT callback origin is allowed."};
     },
     clientIdMetadataDocumentEnabled:true,
-    accessTokenTTL:3600, refreshTokenTTL:604800, clientRegistrationTTL:604800,
+    accessTokenTTL:3600,
+    // Active sessions renew automatically; expire only after prolonged inactivity.
+    refreshTokenTTL:15552000, refreshTokenIdleTTL:15552000,
+    clientRegistrationTTL:31536000,
     scopesSupported:[PERMISSION,"offline_access"], requiredScopes:[PERMISSION],
     resourceMetadata:{resource,authorization_servers:[root],resource_name:"Garmin"},
   });
